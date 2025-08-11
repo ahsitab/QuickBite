@@ -2349,3 +2349,181 @@ th {
     min-height: 80px;
     resize: vertical;
 }
+
+/* Add to CSS */
+.toast-notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    padding: 12px 20px;
+    border-radius: 5px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 250px;
+    max-width: 350px;
+    box-shadow: var(--shadow);
+    transform: translateX(100%);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 1000;
+}
+
+.toast-notification.show {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+.toast-success {
+    background-color: var(--accent-color);
+}
+
+.toast-error {
+    background-color: var(--primary-color);
+}
+
+.toast-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 1.2rem;
+    cursor: pointer;
+    margin-left: 15px;
+    padding: 0;
+}
+
+/* Restaurant Dashboard Styles */
+.menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.menu-item-card {
+    border: 1px solid var(--light-color);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: var(--transition);
+}
+
+.menu-item-card:hover {
+    box-shadow: var(--shadow);
+    transform: translateY(-5px);
+}
+
+.menu-item-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+
+.card-content {
+    padding: 15px;
+}
+
+.card-content h4 {
+    margin: 0 0 10px 0;
+    color: var(--dark-color);
+}
+
+.card-content .description {
+    font-size: 0.9rem;
+    color: var(--gray-color);
+    margin-bottom: 10px;
+}
+
+.card-content .price {
+    font-weight: bold;
+    color: var(--primary-color);
+    margin-bottom: 15px;
+}
+
+.menu-item-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* Order Items List */
+.order-item-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0;
+}
+
+.order-item-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--light-color);
+    display: flex;
+    justify-content: space-between;
+}
+
+.order-item-list .price {
+    color: var(--primary-color);
+    font-weight: bold;
+}
+
+.special-instructions {
+    font-size: 0.8rem;
+    color: var(--gray-color);
+    font-style: italic;
+    margin-top: 5px;
+}
+
+/* Status Badges */
+.status-pending {
+    background-color: #fff3bf;
+    color: #5c4800;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+}
+
+.status-accepted {
+    background-color: #dbeafe;
+    color: #1e40af;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+}
+
+.status-preparing {
+    background-color: #dbeafe;
+    color: #1e40af;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+}
+
+.status-ready {
+    background-color: #d1fae5;
+    color: #065f46;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+}
+
+.status-on-the-way {
+    background-color: #d1fae5;
+    color: #065f46;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+}
+
+.status-delivered {
+    background-color: #d1fae5;
+    color: #065f46;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+}
+
+.status-cancelled {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+}

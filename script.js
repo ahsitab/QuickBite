@@ -1421,7 +1421,7 @@ function loadFoodItems(category) {
     }
     
     // Add event listeners to add-to-cart buttons
-    document.querySelectorAll('.add-to-cart').forEach(button => {
+document.querySelectorAll('.add-to-cart').forEach(button => {
         button.addEventListener('click', function() {
             const id = this.getAttribute('data-id');
             const name = this.getAttribute('data-name');
@@ -1431,6 +1431,262 @@ function loadFoodItems(category) {
             addToCart(id, name, price, restaurant);
         });
     });
+}
+
+// Restaurant Dashboard Functions
+
+function showRestaurantDashboard() {
+    // Hide all other containers
+    document.getElementById('mainContainer').style.display = 'none';
+    document.getElementById('dashboardContainer').style.display = 'none';
+    document.getElementById('restaurantDashboardContainer').style.display = 'block';
+
+    // Set up event listeners for the restaurant dashboard
+    document.getElementById('manageMenuBtn').addEventListener('click', showManageMenu);
+    document.getElementById('viewOrdersBtn').addEventListener('click', showViewOrders);
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+
+    // Default view is Manage Menu
+    showManageMenu();
+}
+
+// Function to show the menu management view
+function showManageMenu() {
+    const dashboardMain = document.querySelector('#restaurantDashboardContainer .dashboard-main .container');
+    const restaurant = users.restaurant.find(r => r.username === currentUser.username);
+    
+    // Update active link
+    document.querySelectorAll('.dashboard-link').forEach(link => link.classList.remove('active'));
+    document.getElementById('manageMenuBtn').classList.add('active');
+
+    dashboardMain.innerHTML = `
+        <h1 class="dashboard-title">Manage Menu</h1>
+        <button id="addNewMenuItemBtn" class="btn btn-primary mb-4">Add New Menu Item</button>
+        <div id="menuItemsGrid" class="menu-grid">
+            ${renderMenuItemsForManagement(restaurant.menu)}
+        </div>
+    `;
+
+    document.getElementById('addNewMenuItemBtn').addEventListener('click', showAddEditMenuItemForm);
+
+    // Add event listeners for edit and delete buttons
+    document.querySelectorAll('.edit-menu-item').forEach(button => {
+        button.addEventListener('click', function() {
+            const itemId = parseInt(this.getAttribute('data-id'));
+            const itemToEdit = restaurant.menu.find(item => item.id === itemId);
+            showAddEditMenuItemForm(itemToEdit);
+        });
+    });
+
+    document.querySelectorAll('.delete-menu-item').forEach(button => {
+        button.addEventListener('click', function() {
+            const itemId = parseInt(this.getAttribute('data-id'));
+            deleteMenuItem(itemId);
+        });
+    });
+}
+
+function renderMenuItemsForManagement(menu) {
+    if (!menu || menu.length === 0) {
+        return '<p>No menu items yet. Add a new one!</p>';
+    }
+    return menu.map(item => `
+        <div class="menu-item-card">
+            <img src="${item.image}" alt="${item.name}" onerror="this.onerror=null;this.src='https://placehold.co/400x250/cccccc/333333?text=Image+Not+Found';">
+            <div class="card-content">
+                <h4>${item.name}</h4>
+                <p class="price">৳${(item.price * exchangeRate).toFixed(2)}</p>
+                <div class="menu-item-actions">
+                    <button class="btn btn-sm btn-outline edit-menu-item" data-id="${item.id}">Edit</button>
+                    <button class="btn btn-sm btn-danger delete-menu-item" data-id="${item.id}">Delete</button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Function to show the add/edit menu item form
+function showAddEditMenuItemForm(item = null) {
+    const dashboardMain = document.querySelector('#restaurantDashboardContainer .dashboard-main .container');
+    const isEdit = item !== null;
+    const formTitle = isEdit ? 'Edit Menu Item' : 'Add New Menu Item';
+    const submitText = isEdit ? 'Update Item' : 'Add Item';
+
+    dashboardMain.innerHTML = `
+        <h1 class="dashboard-title">${formTitle}</h1>
+        <form id="menuItemForm">
+            <div class="form-group">
+                <label for="itemName">Item Name:</label>
+                <input type="text" id="itemName" value="${isEdit ? item.name : ''}" required>
+            </div>
+            <div class="form-group">
+                <label for="itemPrice">Price (USD):</label>
+                <input type="number" id="itemPrice" step="0.01" value="${isEdit ? item.price : ''}" required>
+            </div>
+            <div class="form-group">
+                <label for="itemDescription">Description:</label>
+                <textarea id="itemDescription" rows="3" required>${isEdit ? item.description : ''}</textarea>
+            </div>
+            <div class="form-group">
+                <label for="itemImage">Image URL:</label>
+                <input type="text" id="itemImage" value="${isEdit ? item.image : ''}" required>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">${submitText}</button>
+                <button type="button" class="btn btn-outline" onclick="showManageMenu()">Cancel</button>
+            </div>
+        </form>
+    `;
+
+    document.getElementById('menuItemForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const name = document.getElementById('itemName').value;
+        const price = parseFloat(document.getElementById('itemPrice').value);
+        const description = document.getElementById('itemDescription').value;
+        const image = document.getElementById('itemImage').value;
+
+        if (isEdit) {
+            updateMenuItem({ ...item, name, price, description, image });
+        } else {
+            addMenuItem({ name, price, description, image });
+        }
+    });
+}
+
+function addMenuItem(item) {
+    const restaurant = users.restaurant.find(r => r.username === currentUser.username);
+    const newId = restaurant.menu.length > 0 ? Math.max(...restaurant.menu.map(i => i.id)) + 1 : 1;
+    restaurant.menu.push({ ...item, id: newId, restaurant: restaurant.restaurant });
+    showManageMenu();
+}
+
+function updateMenuItem(updatedItem) {
+    const restaurant = users.restaurant.find(r => r.username === currentUser.username);
+    const itemIndex = restaurant.menu.findIndex(item => item.id === updatedItem.id);
+    if (itemIndex > -1) {
+        restaurant.menu[itemIndex] = updatedItem;
+    }
+    showManageMenu();
+}
+
+function deleteMenuItem(itemId) {
+    const restaurant = users.restaurant.find(r => r.username === currentUser.username);
+    restaurant.menu = restaurant.menu.filter(item => item.id !== itemId);
+    showManageMenu();
+}
+
+// Function to show the orders view
+function showViewOrders() {
+    const dashboardMain = document.querySelector('#restaurantDashboardContainer .dashboard-main .container');
+    const restaurant = users.restaurant.find(r => r.username === currentUser.username);
+    
+    // Update active link
+    document.querySelectorAll('.dashboard-link').forEach(link => link.classList.remove('active'));
+    document.getElementById('viewOrdersBtn').classList.add('active');
+
+    const restaurantOrders = orders.filter(order => order.restaurantId === restaurant.username);
+
+    dashboardMain.innerHTML = `
+        <h1 class="dashboard-title">Your Orders</h1>
+        <div id="orderList" class="order-list">
+            ${renderRestaurantOrders(restaurantOrders)}
+        </div>
+    `;
+
+    // Add event listeners for order actions
+    document.querySelectorAll('.update-order-status').forEach(button => {
+        button.addEventListener('click', function() {
+            const orderId = parseInt(this.getAttribute('data-id'));
+            const newStatus = this.getAttribute('data-status');
+            updateOrderStatus(orderId, newStatus);
+        });
+    });
+}
+
+function renderRestaurantOrders(restaurantOrders) {
+    if (!restaurantOrders || restaurantOrders.length === 0) {
+        return '<p>No orders to display.</p>';
+    }
+    
+    return restaurantOrders.sort((a, b) => b.timestamp - a.timestamp).map(order => {
+        // Find customer details
+        const customer = users.user.find(u => u.username === order.userId);
+        
+        return `
+            <div class="order-card">
+                <div class="order-header">
+                    <h4>Order #${order.id}</h4>
+                    <span class="order-status status-${order.status}">${order.status.replace('-', ' ')}</span>
+                </div>
+                <div class="order-details">
+                    <p><strong>Customer:</strong> ${customer ? customer.name : order.userId}</p>
+                    <p><strong>Date:</strong> ${order.date}</p>
+                    <p><strong>Total:</strong> ৳${(order.total * exchangeRate).toFixed(2)}</p>
+                    <p><strong>Delivery Address:</strong> ${customer ? customer.address : 'Not available'}</p>
+                    ${order.deliveryPerson ? `<p><strong>Delivery Person:</strong> ${order.deliveryPerson}</p>` : ''}
+                </div>
+                <div class="order-items">
+                    <h5>Ordered Items:</h5>
+                    <ul class="order-item-list">
+                        ${order.items.map(item => `
+                            <li>
+                                ${item.quantity}x ${item.name} 
+                                <span class="price">৳${(item.price * item.quantity * exchangeRate).toFixed(2)}</span>
+                                ${item.specialInstructions ? `<div class="special-instructions">Special: ${item.specialInstructions}</div>` : ''}
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+                <div class="order-actions">
+                    ${renderOrderActions(order)}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderOrderActions(order) {
+    let actions = '';
+    switch (order.status) {
+        case ORDER_STATUS.PENDING:
+            actions += `<button class="btn btn-sm btn-primary update-order-status" data-id="${order.id}" data-status="${ORDER_STATUS.ACCEPTED}">Accept</button>`;
+            actions += `<button class="btn btn-sm btn-danger update-order-status" data-id="${order.id}" data-status="${ORDER_STATUS.CANCELLED}">Reject</button>`;
+            break;
+        case ORDER_STATUS.ACCEPTED:
+            actions += `<button class="btn btn-sm btn-primary update-order-status" data-id="${order.id}" data-status="${ORDER_STATUS.PREPARING}">Start Preparing</button>`;
+            break;
+        case ORDER_STATUS.PREPARING:
+            actions += `<button class="btn btn-sm btn-primary update-order-status" data-id="${order.id}" data-status="${ORDER_STATUS.READY}">Mark as Ready</button>`;
+            break;
+        case ORDER_STATUS.READY:
+            actions += `<p>Awaiting delivery person...</p>`;
+            break;
+        default:
+            actions += `<p>Status: ${order.status}</p>`;
+    }
+    return actions;
+}
+
+function updateOrderStatus(orderId, newStatus) {
+    const order = orders.find(o => o.id === orderId);
+    if (!order) {
+        showToast('Order not found', 'error');
+        return;
+    }
+
+    // Update order status
+    order.status = newStatus;
+    
+    // Update timestamp
+    order.timestamp = Date.now();
+    
+    // If status is "ready", assign to a delivery person automatically
+    if (newStatus === ORDER_STATUS.READY) {
+        assignDeliveryPartner(order);
+    }
+    
+    showToast(`Order #${orderId} status updated to: ${newStatus.replace('-', ' ')}`);
+    showViewOrders(); // Refresh the view
 }
   
 // Add item to cart
@@ -1559,21 +1815,31 @@ function showCartModal() {
 }
   
 // Show toast notification
-function showToast(message) {
+function showToast(message, type = 'success') {
     const toast = document.createElement('div');
-    toast.className = 'toast-notification';
-    toast.textContent = message;
+    toast.className = `toast-notification toast-${type}`;
+    toast.innerHTML = `
+        <span>${message}</span>
+        <button class="toast-close">&times;</button>
+    `;
+    
     document.body.appendChild(toast);
     
+    // Show toast
     setTimeout(() => {
         toast.classList.add('show');
     }, 10);
     
+    // Close button
+    toast.querySelector('.toast-close').addEventListener('click', () => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+    });
+    
+    // Auto-remove after 3 seconds
     setTimeout(() => {
         toast.classList.remove('show');
-        setTimeout(() => {
-            document.body.removeChild(toast);
-        }, 300);
+        setTimeout(() => toast.remove(), 300);
     }, 3000);
 }
   
@@ -2696,6 +2962,7 @@ function searchFoodItems(term) {
     return results;
 }
 
+  
 // Delivery Dashboard Functions
 function showDeliveryDashboard() {
     const user = getUserData();
