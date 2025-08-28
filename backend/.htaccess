@@ -1,0 +1,10 @@
+RewriteEngine On
+RewriteBase /Quickbite/backend/
+
+# If the requested file or directory doesn't exist, route to index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php [QSA,L]
+
+# Set index.php as the default index file
+DirectoryIndex index.php

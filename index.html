@@ -196,8 +196,15 @@
                             <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1374&q=80"
                                 alt="Pizza Palace">
                         </div>
-                        <div class="restaurant-info">
-                            <h3>Pizza Palace</h3>
+<div class="restaurant-info">
+    <h3>Pizza Palace</h3>
+    <div class="reviews">
+        <h4>User Reviews</h4>
+        <div class="review-list">
+            <!-- Reviews will be dynamically added here -->
+        </div>
+        <button class="btn btn-outline" onclick="openReviewModal('Pizza Palace')">Add Review</button>
+    </div>
                             <div class="rating">
                                 <span class="stars">★★★★★</span>
                                 <span class="review-count">(245)</span>
@@ -212,6 +219,13 @@
                         </div>
                         <div class="restaurant-info">
                             <h3>Burger Barn</h3>
+                            <div class="reviews">
+                                <h4>User Reviews</h4>
+                                <div class="review-list">
+                                    <!-- Reviews will be dynamically added here -->
+                                </div>
+                                <button class="btn btn-outline" onclick="openReviewModal('Burger Barn')">Add Review</button>
+                            </div>
                             <div class="rating">
                                 <span class="stars">★★★★☆</span>
                                 <span class="review-count">(189)</span>
@@ -226,6 +240,13 @@
                         </div>
                         <div class="restaurant-info">
                             <h3>Sushi World</h3>
+                            <div class="reviews">
+                                <h4>User Reviews</h4>
+                                <div class="review-list">
+                                    <!-- Reviews will be dynamically added here -->
+                                </div>
+                                <button class="btn btn-outline" onclick="openReviewModal('Sushi World')">Add Review</button>
+                            </div>
                             <div class="rating">
                                 <span class="stars">★★★★☆</span>
                                 <span class="review-count">(176)</span>
@@ -240,6 +261,13 @@
                         </div>
                         <div class="restaurant-info">
                             <h3>Taco Fiesta</h3>
+                            <div class="reviews">
+                                <h4>User Reviews</h4>
+                                <div class="review-list">
+                                    <!-- Reviews will be dynamically added here -->
+                                </div>
+                                <button class="btn btn-outline" onclick="openReviewModal('Taco Fiesta')">Add Review</button>
+                            </div>
                             <div class="rating">
                                 <span class="stars">★★★★★</span>
                                 <span class="review-count">(312)</span>
@@ -449,7 +477,31 @@
         </div>
     </div>
 
-    <!-- Cart Modal -->
+    <!-- Review Modal -->
+    <div id="reviewModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeReviewModal()">&times;</span>
+            <h2>Submit Your Review</h2>
+            <form id="reviewForm">
+                <div class="form-group">
+                    <label for="reviewText">Your Review:</label>
+                    <textarea id="reviewText" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="reviewRating">Rating:</label>
+                    <select id="reviewRating" required>
+                        <option value="">Select Rating</option>
+                        <option value="1">1 Star</option>
+                        <option value="2">2 Stars</option>
+                        <option value="3">3 Stars</option>
+                        <option value="4">4 Stars</option>
+                        <option value="5">5 Stars</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit Review</button>
+            </form>
+        </div>
+    </div>
     <div id="cartModal" class="modal">
         <div class="modal-content">
             <span class="close">&times;</span>

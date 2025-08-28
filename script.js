@@ -9,6 +9,253 @@ const ORDER_STATUS = {
     DELIVERED: 'delivered',
     CANCELLED: 'cancelled'
 };
+// Demo Data Objects
+const demoMenuItems = [
+    {
+        id: 1,
+        name: "Margherita Pizza",
+        price: 12.99,
+        description: "Classic pizza with tomato sauce, mozzarella, and basil",
+        image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38"
+    },
+    {
+        id: 2,
+        name: "Pepperoni Pizza",
+        price: 14.99,
+        description: "Traditional pizza with spicy pepperoni",
+        image: "https://images.unsplash.com/photo-1628840042765-356cda07504e"
+    },
+    {
+        id: 3,
+        name: "Vegetarian Pizza",
+        price: 13.99,
+        description: "Loaded with fresh vegetables",
+        image: "https://images.unsplash.com/photo-1541592106381-b31e9677c0e5"
+    }
+];
+
+const demoOrders = [
+    {
+        id: 1001,
+        userId: "user1",
+        restaurantId: "pizzapalace",
+        items: [
+            { id: 1, name: "Margherita Pizza", price: 12.99, quantity: 1, restaurant: "Pizza Palace" },
+            { id: 3, name: "Garlic Bread", price: 4.99, quantity: 1, restaurant: "Pizza Palace" }
+        ],
+        total: 17.98,
+        status: ORDER_STATUS.DELIVERED,
+        date: "2023-01-15",
+        deliveryPerson: "Raisha Delivery",
+        timestamp: new Date("2023-01-15").getTime()
+    },
+    {
+        id: 1002,
+        userId: "user2",
+        restaurantId: "pizzapalace",
+        items: [
+            { id: 2, name: "Pepperoni Pizza", price: 14.99, quantity: 2, restaurant: "Pizza Palace" },
+            { id: 4, name: "Caesar Salad", price: 6.99, quantity: 1, restaurant: "Pizza Palace" }
+        ],
+        total: 36.97,
+        status: ORDER_STATUS.PREPARING,
+        date: "2023-01-16",
+        deliveryPerson: "",
+        timestamp: new Date("2023-01-16").getTime()
+    },
+    {
+        id: 1003,
+        userId: "user3",
+        restaurantId: "pizzapalace",
+        items: [
+            { id: 3, name: "Vegetarian Pizza", price: 13.99, quantity: 1, restaurant: "Pizza Palace" },
+            { id: 5, name: "Soft Drink", price: 2.99, quantity: 2, restaurant: "Pizza Palace" }
+        ],
+        total: 19.97,
+        status: ORDER_STATUS.PENDING,
+        date: "2023-01-17",
+        deliveryPerson: "",
+        timestamp: new Date("2023-01-17").getTime()
+    }
+];
+
+// Enhanced Notification system
+const NOTIFICATION_TYPES = {
+    ORDER_UPDATE: 'order_update',
+    NEW_ORDER: 'new_order',
+    DELIVERY_ASSIGNED: 'delivery_assigned',
+    SYSTEM: 'system'
+};
+
+// Enhanced notification storage with timestamps and read status
+let notifications = [];
+let lastCheckedTimestamp = Date.now();
+let unreadCount = 0;
+
+// Notification management functions
+function addNotification(type, title, message, data = {}) {
+    const notification = {
+        id: Date.now() + Math.random().toString(36).substr(2, 9),
+        type,
+        title,
+        message,
+        data,
+        timestamp: Date.now(),
+        read: false,
+        timeAgo: 'just now'
+    };
+    
+    notifications.unshift(notification); // Add to beginning of array
+    unreadCount++;
+    
+    // Update notification badge
+    updateNotificationBadge();
+    
+    // Show toast notification
+    showToast(message, 'success');
+    
+    // Update notification panel if it exists
+    updateNotificationPanel();
+    
+    return notification;
+}
+
+function markNotificationAsRead(notificationId) {
+    const notification = notifications.find(n => n.id === notificationId);
+    if (notification && !notification.read) {
+        notification.read = true;
+        unreadCount--;
+        updateNotificationBadge();
+        updateNotificationPanel();
+    }
+}
+
+function markAllNotificationsAsRead() {
+    notifications.forEach(notification => {
+        if (!notification.read) {
+            notification.read = true;
+        }
+    });
+    unreadCount = 0;
+    updateNotificationBadge();
+    updateNotificationPanel();
+}
+
+function getUnreadNotifications() {
+    return notifications.filter(n => !n.read);
+}
+
+function getNotificationsByType(type) {
+    return notifications.filter(n => n.type === type);
+}
+
+function updateNotificationBadge() {
+    const badge = document.getElementById('notificationBadge');
+    const mobileBadge = document.getElementById('mobileNotificationBadge');
+    
+    if (badge) {
+        badge.textContent = unreadCount > 0 ? unreadCount : '';
+        badge.style.display = unreadCount > 0 ? 'flex' : 'none';
+    }
+    
+    if (mobileBadge) {
+        mobileBadge.textContent = unreadCount > 0 ? unreadCount : '';
+        mobileBadge.style.display = unreadCount > 0 ? 'flex' : 'none';
+    }
+}
+
+function updateNotificationPanel() {
+    const panel = document.getElementById('notificationPanel');
+    if (panel && panel.style.display === 'block') {
+        renderNotificationPanel();
+    }
+}
+
+function renderNotificationPanel() {
+    const panel = document.getElementById('notificationPanel');
+    if (!panel) return;
+    
+    const content = document.getElementById('notificationContent');
+    const emptyState = document.getElementById('notificationEmptyState');
+    const markAllReadBtn = document.getElementById('markAllReadBtn');
+    
+    if (notifications.length === 0) {
+        content.innerHTML = '';
+        emptyState.style.display = 'block';
+        markAllReadBtn.style.display = 'none';
+        return;
+    }
+    
+    emptyState.style.display = 'none';
+    markAllReadBtn.style.display = 'flex';
+    
+    content.innerHTML = notifications.map(notification => `
+        <div class="notification-item ${notification.read ? 'read' : 'unread'}" data-id="${notification.id}">
+            <div class="notification-icon">
+                ${getNotificationIcon(notification.type)}
+            </div>
+            <div class="notification-content">
+                <h4>${notification.title}</h4>
+                <p>${notification.message}</p>
+                <span class="notification-time">${formatTimeAgo(notification.timestamp)}</span>
+            </div>
+            ${!notification.read ? '<div class="notification-dot"></div>' : ''}
+        </div>
+    `).join('');
+    
+    // Add click event listeners
+    document.querySelectorAll('.notification-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const notificationId = this.getAttribute('data-id');
+            markNotificationAsRead(notificationId);
+        });
+    });
+}
+
+function getNotificationIcon(type) {
+    const icons = {
+        [NOTIFICATION_TYPES.ORDER_UPDATE]: '<i class="fas fa-shopping-bag"></i>',
+        [NOTIFICATION_TYPES.NEW_ORDER]: '<i class="fas fa-bell"></i>',
+        [NOTIFICATION_TYPES.DELIVERY_ASSIGNED]: '<i class="fas fa-motorcycle"></i>',
+        [NOTIFICATION_TYPES.SYSTEM]: '<i class="fas fa-info-circle"></i>'
+    };
+    return icons[type] || '<i class="fas fa-bell"></i>';
+}
+
+function formatTimeAgo(timestamp) {
+    const now = Date.now();
+    const diff = now - timestamp;
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+    
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    return `${days}d ago`;
+}
+
+function toggleNotificationPanel() {
+    const panel = document.getElementById('notificationPanel');
+    if (panel.style.display === 'block') {
+        panel.style.display = 'none';
+    } else {
+        panel.style.display = 'block';
+        renderNotificationPanel();
+    }
+}
+
+// Close notification panel when clicking outside
+document.addEventListener('click', function(event) {
+    const panel = document.getElementById('notificationPanel');
+    const bell = document.getElementById('notificationBell');
+    
+    if (panel && panel.style.display === 'block' && 
+        !panel.contains(event.target) && 
+        !bell.contains(event.target)) {
+        panel.style.display = 'none';
+    }
+});
 
 // Predefined users
 const users = {
@@ -189,29 +436,161 @@ let orders = [
   }
 ];
 
-// Add this function to simulate real-time updates
-function setupRealTimeUpdates() {
-    // This code block was causing the automatic refresh and should be removed or commented out.
+// WebSocket for real-time notifications
+let socket;
 
-    /*
+function setupWebSocket() {
+    // In a real application, this would connect to your WebSocket server
+    // For demo purposes, we'll simulate WebSocket behavior with setInterval
+    console.log('WebSocket connection simulated for real-time notifications');
+    
+    // Simulate receiving real-time updates every 5 seconds
     setInterval(() => {
         if (currentUser) {
-            // Only update if dashboard is visible
-            if (document.getElementById('dashboardContainer').style.display === 'block') {
-                // Only refresh if we're not in the middle of an admin action
-                const isAdminView = currentUser.type === 'admin' &&
-                    document.querySelector('.dashboard-form') !== null;
+            simulateRealTimeUpdate();
+        }
+    }, 5000);
+}
 
-                if (!isAdminView) {
-                    updateOrderDisplays();
+function simulateRealTimeUpdate() {
+    // Simulate different types of real-time updates based on user type
+    const user = getUserData();
+    if (!user) return;
+
+    const randomOrder = orders[Math.floor(Math.random() * orders.length)];
+    if (!randomOrder) return;
+
+    switch(currentUser.type) {
+        case 'restaurant':
+            if (randomOrder.restaurantId === user.username && randomOrder.status === ORDER_STATUS.PENDING) {
+                showToast(`New order received! Order #${randomOrder.id}`, 'info');
+            }
+            break;
+            
+        case 'delivery':
+            if (randomOrder.status === ORDER_STATUS.READY && !randomOrder.deliveryPerson) {
+                showToast(`New delivery available! Order #${randomOrder.id} from ${randomOrder.restaurantId}`, 'info');
+            }
+            break;
+            
+        case 'user':
+            if (randomOrder.userId === user.username) {
+                const statusMessages = {
+                    [ORDER_STATUS.ACCEPTED]: 'Restaurant has accepted your order',
+                    [ORDER_STATUS.PREPARING]: 'Restaurant is preparing your food',
+                    [ORDER_STATUS.READY]: 'Your order is ready for pickup',
+                    [ORDER_STATUS.ON_THE_WAY]: 'Your order is on the way',
+                    [ORDER_STATUS.DELIVERED]: 'Your order has been delivered!'
+                };
+                
+                if (statusMessages[randomOrder.status]) {
+                    showToast(`Order #${randomOrder.id}: ${statusMessages[randomOrder.status]}`, 'info');
                 }
             }
-            // Always check for new orders (shows toast notifications)
-            checkForNewOrders();
-        }
-    }, 3000);
-    */
+            break;
+            
+        case 'admin':
+            // Admin gets notifications for all order status changes
+            const adminMessages = {
+                [ORDER_STATUS.PENDING]: 'New order placed',
+                [ORDER_STATUS.ACCEPTED]: 'Order accepted by restaurant',
+                [ORDER_STATUS.PREPARING]: 'Order being prepared',
+                [ORDER_STATUS.READY]: 'Order ready for delivery',
+                [ORDER_STATUS.ON_THE_WAY]: 'Order out for delivery',
+                [ORDER_STATUS.DELIVERED]: 'Order delivered successfully',
+                [ORDER_STATUS.CANCELLED]: 'Order cancelled'
+            };
+            
+            if (adminMessages[randomOrder.status]) {
+                showToast(`Order #${randomOrder.id}: ${adminMessages[randomOrder.status]}`, 'info');
+            }
+            break;
+    }
+}
 
+// Function to send notifications for order status changes
+function sendOrderStatusNotification(order, oldStatus, newStatus) {
+    const user = getUserData();
+    if (!user) return;
+
+    const statusMessages = {
+        [ORDER_STATUS.PENDING]: 'Order placed',
+        [ORDER_STATUS.ACCEPTED]: 'Order accepted',
+        [ORDER_STATUS.PREPARING]: 'Order being prepared',
+        [ORDER_STATUS.READY]: 'Order ready for pickup',
+        [ORDER_STATUS.ON_THE_WAY]: 'Order on the way',
+        [ORDER_STATUS.DELIVERED]: 'Order delivered',
+        [ORDER_STATUS.CANCELLED]: 'Order cancelled'
+    };
+
+    // Notify the customer
+    if (order.userId === user.username) {
+        const customerMessages = {
+            [ORDER_STATUS.ACCEPTED]: 'Restaurant has accepted your order',
+            [ORDER_STATUS.PREPARING]: 'Restaurant is preparing your food',
+            [ORDER_STATUS.READY]: 'Your order is ready for pickup',
+            [ORDER_STATUS.ON_THE_WAY]: 'Your order is on the way',
+            [ORDER_STATUS.DELIVERED]: 'Your order has been delivered!',
+            [ORDER_STATUS.CANCELLED]: 'Your order has been cancelled'
+        };
+        
+        if (customerMessages[newStatus]) {
+            showToast(`Order #${order.id}: ${customerMessages[newStatus]}`, 'info');
+        }
+    }
+
+    // Notify the restaurant
+    if (order.restaurantId === user.username) {
+        const restaurantMessages = {
+            [ORDER_STATUS.PENDING]: 'New order received',
+            [ORDER_STATUS.ACCEPTED]: 'Order accepted',
+            [ORDER_STATUS.PREPARING]: 'Order being prepared',
+            [ORDER_STATUS.READY]: 'Order ready for delivery',
+            [ORDER_STATUS.CANCELLED]: 'Order cancelled by customer'
+        };
+        
+        if (restaurantMessages[newStatus]) {
+            showToast(`Order #${order.id}: ${restaurantMessages[newStatus]}`, 'info');
+        }
+    }
+
+    // Notify the delivery person
+    if (order.deliveryPerson === user.name) {
+        const deliveryMessages = {
+            [ORDER_STATUS.READY]: 'Order ready for pickup',
+            [ORDER_STATUS.ON_THE_WAY]: 'Order picked up and on the way',
+            [ORDER_STATUS.DELIVERED]: 'Order delivered successfully',
+            [ORDER_STATUS.CANCELLED]: 'Order cancelled'
+        };
+        
+        if (deliveryMessages[newStatus]) {
+            showToast(`Order #${order.id}: ${deliveryMessages[newStatus]}`, 'info');
+        }
+    }
+
+    // Notify admin for all status changes
+    if (currentUser.type === 'admin') {
+        const adminMessages = {
+            [ORDER_STATUS.PENDING]: 'New order placed',
+            [ORDER_STATUS.ACCEPTED]: 'Order accepted by restaurant',
+            [ORDER_STATUS.PREPARING]: 'Order being prepared',
+            [ORDER_STATUS.READY]: 'Order ready for delivery',
+            [ORDER_STATUS.ON_THE_WAY]: 'Order out for delivery',
+            [ORDER_STATUS.DELIVERED]: 'Order delivered successfully',
+            [ORDER_STATUS.CANCELLED]: 'Order cancelled'
+        };
+        
+        if (adminMessages[newStatus]) {
+            showToast(`Order #${order.id}: ${adminMessages[newStatus]}`, 'info');
+        }
+    }
+}
+
+// Add this function to simulate real-time updates
+function setupRealTimeUpdates() {
+    // Initialize WebSocket for real-time notifications
+    setupWebSocket();
+    
     // Initialize real-time updates when the page loads
     updateOrderDisplays();
 }
@@ -1448,6 +1827,12 @@ function showRestaurantDashboard() {
 
     // Default view is Manage Menu
     showManageMenu();
+    
+    // Show a notification if demo data is being used
+    const restaurant = users.restaurant.find(r => r.username === currentUser.username);
+    if (!restaurant.menu || restaurant.menu.length === 0) {
+        showToast('Displaying demo menu items. Add your own items to replace them.', 'info');
+    }
 }
 
 // Function to show the menu management view
@@ -1459,11 +1844,14 @@ function showManageMenu() {
     document.querySelectorAll('.dashboard-link').forEach(link => link.classList.remove('active'));
     document.getElementById('manageMenuBtn').classList.add('active');
 
+    // Use demo data if no real menu items exist
+    const menuItems = restaurant.menu && restaurant.menu.length > 0 ? restaurant.menu : demoMenuItems;
+
     dashboardMain.innerHTML = `
         <h1 class="dashboard-title">Manage Menu</h1>
         <button id="addNewMenuItemBtn" class="btn btn-primary mb-4">Add New Menu Item</button>
         <div id="menuItemsGrid" class="menu-grid">
-            ${renderMenuItemsForManagement(restaurant.menu)}
+            ${renderMenuItemsForManagement(menuItems)}
         </div>
     `;
 
@@ -1473,7 +1861,7 @@ function showManageMenu() {
     document.querySelectorAll('.edit-menu-item').forEach(button => {
         button.addEventListener('click', function() {
             const itemId = parseInt(this.getAttribute('data-id'));
-            const itemToEdit = restaurant.menu.find(item => item.id === itemId);
+            const itemToEdit = menuItems.find(item => item.id === itemId);
             showAddEditMenuItemForm(itemToEdit);
         });
     });
@@ -1481,7 +1869,12 @@ function showManageMenu() {
     document.querySelectorAll('.delete-menu-item').forEach(button => {
         button.addEventListener('click', function() {
             const itemId = parseInt(this.getAttribute('data-id'));
-            deleteMenuItem(itemId);
+            // Only allow deletion of real menu items, not demo items
+            if (restaurant.menu && restaurant.menu.find(item => item.id === itemId)) {
+                deleteMenuItem(itemId);
+            } else {
+                showToast('Cannot delete demo items', 'error');
+            }
         });
     });
 }
@@ -1584,12 +1977,16 @@ function showViewOrders() {
     document.querySelectorAll('.dashboard-link').forEach(link => link.classList.remove('active'));
     document.getElementById('viewOrdersBtn').classList.add('active');
 
+    // Filter orders for this restaurant
     const restaurantOrders = orders.filter(order => order.restaurantId === restaurant.username);
+    
+    // Use demo data if no real orders exist
+    const displayOrders = restaurantOrders.length > 0 ? restaurantOrders : demoOrders;
 
     dashboardMain.innerHTML = `
         <h1 class="dashboard-title">Your Orders</h1>
         <div id="orderList" class="order-list">
-            ${renderRestaurantOrders(restaurantOrders)}
+            ${renderRestaurantOrders(displayOrders)}
         </div>
     `;
 
@@ -1598,7 +1995,12 @@ function showViewOrders() {
         button.addEventListener('click', function() {
             const orderId = parseInt(this.getAttribute('data-id'));
             const newStatus = this.getAttribute('data-status');
-            updateOrderStatus(orderId, newStatus);
+            // Only allow status updates for real orders, not demo orders
+            if (orders.find(order => order.id === orderId)) {
+                updateOrderStatus(orderId, newStatus);
+            } else {
+                showToast('Cannot update demo orders', 'error');
+            }
         });
     });
 }
@@ -3920,6 +4322,295 @@ function showSearchResults(results, searchTerm) {
             const restaurant = this.getAttribute('data-restaurant');
             
             addToCart(id, name, price, restaurant);
+        });
+    });
+}
+
+// Review functionality
+function showReviewModal(orderId) {
+    const reviewModal = document.getElementById('reviewModal');
+    const reviewForm = document.getElementById('reviewForm');
+    
+    // Reset form
+    reviewForm.reset();
+    
+    // Set order ID in hidden field
+    document.getElementById('reviewOrderId').value = orderId;
+    
+    // Show modal
+    reviewModal.style.display = 'block';
+    
+    // Add event listener for star rating
+    const stars = document.querySelectorAll('.star-rating .star');
+    stars.forEach((star, index) => {
+        star.addEventListener('click', () => {
+            // Set rating value
+            document.getElementById('reviewRating').value = index + 1;
+            
+            // Update star display
+            stars.forEach((s, i) => {
+                if (i <= index) {
+                    s.classList.add('selected');
+                } else {
+                    s.classList.remove('selected');
+                }
+            });
+        });
+    });
+}
+
+function closeReviewModal() {
+    const reviewModal = document.getElementById('reviewModal');
+    reviewModal.style.display = 'none';
+}
+
+function submitReview(event) {
+    event.preventDefault();
+    
+    const orderId = parseInt(document.getElementById('reviewOrderId').value);
+    const rating = parseInt(document.getElementById('reviewRating').value);
+    const comment = document.getElementById('reviewComment').value.trim();
+    
+    if (rating === 0) {
+        alert('Please select a rating');
+        return;
+    }
+    
+    // Find the order
+    const order = orders.find(o => o.id === orderId);
+    if (!order) {
+        alert('Order not found');
+        return;
+    }
+    
+    // Add review to order
+    if (!order.reviews) {
+        order.reviews = [];
+    }
+    
+    const review = {
+        id: Date.now(),
+        orderId: orderId,
+        rating: rating,
+        comment: comment,
+        date: new Date().toISOString().split('T')[0],
+        reviewer: currentUser.username
+    };
+    
+    order.reviews.push(review);
+    
+    // Update restaurant rating if this is a restaurant review
+    if (order.restaurantId) {
+        updateRestaurantRating(order.restaurantId, rating);
+    }
+    
+    showToast('Thank you for your review!');
+    closeReviewModal();
+    
+    // Refresh dashboard if user is viewing orders
+    if (document.getElementById('dashboardContainer').style.display === 'block') {
+        showDashboard();
+    }
+}
+
+function updateRestaurantRating(restaurantId, newRating) {
+    const restaurant = users.restaurant.find(r => r.username === restaurantId);
+    if (!restaurant) return;
+    
+    // Initialize ratings array if it doesn't exist
+    if (!restaurant.ratings) {
+        restaurant.ratings = [];
+    }
+    
+    // Add new rating
+    restaurant.ratings.push(newRating);
+    
+    // Calculate average rating
+    const averageRating = restaurant.ratings.reduce((sum, rating) => sum + rating, 0) / restaurant.ratings.length;
+    restaurant.averageRating = averageRating.toFixed(1);
+}
+
+// Add event listeners for review functionality
+document.addEventListener('DOMContentLoaded', function() {
+    // Review modal close button
+    document.querySelector('.review-modal .close').addEventListener('click', closeReviewModal);
+    
+    // Review form submission
+    document.getElementById('reviewForm').addEventListener('submit', submitReview);
+    
+    // Close modal when clicking outside
+    window.addEventListener('click', function(event) {
+        const reviewModal = document.getElementById('reviewModal');
+        if (event.target === reviewModal) {
+            closeReviewModal();
+        }
+    });
+});
+
+// Update order card to include review button for delivered orders
+function renderOrderCard(order) {
+    let actionsHTML = '';
+    
+    switch(currentUser.type) {
+        case 'admin':
+            actionsHTML = `
+                <button class="btn btn-sm btn-primary">View Details</button>
+                ${order.status === ORDER_STATUS.PENDING ? '<button class="btn btn-sm btn-outline" data-action="assign delivery">Assign Delivery</button>' : ''}
+            `;
+            break;
+            
+        case 'restaurant':
+            actionsHTML = `
+                <button class="btn btn-sm btn-primary">View Details</button>
+                ${order.status === ORDER_STATUS.PENDING ? '<button class="btn btn-sm btn-outline" data-action="accept order">Accept Order</button>' : ''}
+                ${order.status === ORDER_STATUS.ACCEPTED ? '<button class="btn btn-sm btn-outline" data-action="start preparing">Start Preparing</button>' : ''}
+                ${order.status === ORDER_STATUS.PREPARING ? '<button class="btn btn-sm btn-outline" data-action="mark as ready">Mark as Ready</button>' : ''}
+            `;
+            break;
+            
+        case 'delivery':
+            actionsHTML = `
+                <button class="btn btn-sm btn-primary">View Details</button>
+                ${order.status === ORDER_STATUS.READY ? '<button class="btn btn-sm btn-outline" data-action="pick up order">Pick Up Order</button>' : ''}
+                ${order.status === ORDER_STATUS.ON_THE_WAY ? '<button class="btn btn-sm btn-outline" data-action="mark as delivered">Mark as Delivered</button>' : ''}
+                ${order.status === ORDER_STATUS.ACCEPTED ? '<button class="btn btn-sm btn-outline" data-action="acknowledge assignment">Acknowledge</button>' : ''}
+            `;
+            break;
+            
+        case 'user':
+            actionsHTML = `
+                <button class="btn btn-sm btn-primary">View Details</button>
+                ${order.status === ORDER_STATUS.DELIVERED ? 
+                    `<button class="btn btn-sm btn-outline review-order" data-order-id="${order.id}">Rate Order</button>` : ''}
+                ${[ORDER_STATUS.PENDING, ORDER_STATUS.ACCEPTED, ORDER_STATUS.PREPARING].includes(order.status) ? 
+                  '<button class="btn btn-sm btn-danger" data-action="cancel order">Cancel Order</button>' : ''}
+            `;
+            break;
+    }
+    
+    return `
+        <div class="order-card">
+            <div class="order-header">
+                <span class="order-id">Order #${order.id}</span>
+                <span class="order-date">${order.date}</span>
+                <span class="order-status ${order.status}">${order.status.replace('-', ' ')}</span>
+            </div>
+            <div class="order-details">
+                ${currentUser.type !== 'user' ? `<p><strong>Customer:</strong> ${order.userId}</p>` : ''}
+                ${currentUser.type !== 'restaurant' ? `<p><strong>Restaurant:</strong> ${order.restaurantId}</p>` : ''}
+                <p><strong>Items:</strong> ${order.items.map(item => `${item.name} (x${item.quantity})`).join(', ')}</p>
+                <p><strong>Total:</strong> ৳${(order.total * exchangeRate).toFixed(2)}</p>
+                ${order.deliveryPerson && currentUser.type === 'delivery' ? `<p><strong>Assigned To:</strong> You</p>` : ''}
+                ${order.reviews && order.reviews.length > 0 ? 
+                    `<p><strong>Your Rating:</strong> ${'★'.repeat(order.reviews[0].rating)}${'☆'.repeat(5 - order.reviews[0].rating)}</p>` : ''}
+            </div>
+            <div class="order-actions">
+                ${actionsHTML}
+            </div>
+        </div>
+    `;
+}
+
+function showReviewModal(orderId) {
+    const reviewModal = document.getElementById('reviewModal');
+    const reviewForm = document.getElementById('reviewForm');
+    
+    // Reset form
+    reviewForm.reset();
+    
+    // Set order ID in hidden field
+    document.getElementById('reviewOrderId').value = orderId;
+    
+    // Show modal
+    reviewModal.style.display = 'block';
+    
+    // Add event listener for star rating
+    const stars = document.querySelectorAll('.star-rating .star');
+    stars.forEach((star, index) => {
+        star.addEventListener('click', () => {
+            // Set rating value
+            document.getElementById('reviewRating').value = index + 1;
+            
+            // Update star display
+            stars.forEach((s, i) => {
+                if (i <= index) {
+                    s.classList.add('selected');
+                } else {
+                    s.classList.remove('selected');
+                }
+            });
+        });
+    });
+    
+    // Add event listener for form submission
+    reviewForm.addEventListener('submit', submitReview);
+    
+    // Close modal when clicking outside
+    window.addEventListener('click', function(event) {
+        if (event.target === reviewModal) {
+            closeReviewModal();
+        }
+    });
+    
+    // User dropdown menu
+    const userMenuBtn = document.getElementById('userMenuBtn');
+    const userDropdown = document.getElementById('userDropdown');
+    
+    if (userMenuBtn && userDropdown) {
+        userMenuBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            userDropdown.style.display = userDropdown.style.display === 'block' ? 'none' : 'block';
+        });
+    }
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function() {
+        if (userDropdown) userDropdown.style.display = 'none';
+    });
+    
+    // Profile link
+    const profileBtn = document.getElementById('dashboardProfile');
+    if (profileBtn) {
+        profileBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Loading profile settings...');
+        });
+    }
+    
+    // Settings link
+    const settingsBtn = document.getElementById('dashboardSettings');
+    if (settingsBtn) {
+        settingsBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Loading account settings...');
+        });
+    }
+    
+    // Logout link
+    const logoutBtn = document.getElementById('dashboardLogout');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            logout();
+        });
+    }
+    
+    // Back to main site button
+    const backToMainBtn = document.getElementById('backToMain');
+    if (backToMainBtn) {
+        backToMainBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            hideDashboard();
+        });
+    }
+    
+    // Order action buttons
+    document.querySelectorAll('.order-actions button').forEach(button => {
+        button.addEventListener('click', function() {
+            const orderId = this.closest('.order-card').querySelector('.order-id').textContent.replace('Order #', '');
+            const action = this.textContent.trim().toLowerCase();
+            
+            handleOrderAction(orderId, action);
         });
     });
 }
